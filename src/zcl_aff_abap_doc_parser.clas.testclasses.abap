@@ -33,6 +33,10 @@ CLASS ltcl_aff_abap_doc_parser DEFINITION FINAL FOR TESTING
     METHODS title_at_wrong_position FOR TESTING RAISING cx_static_check.
     METHODS overwriting_enum_value FOR TESTING RAISING cx_static_check.
     METHODS too_many_enum_values FOR TESTING RAISING cx_static_check.
+    METHODS enum_value_with_entity FOR TESTING RAISING cx_static_check.
+    METHODS enum_value_with_double_quote FOR TESTING RAISING cx_static_check.
+    METHODS enum_value_with_less_than FOR TESTING RAISING cx_static_check.
+    METHODS default_with_entity FOR TESTING RAISING cx_static_check.
     METHODS content_media_type FOR TESTING RAISING cx_static_check.
     METHODS content_encoding FOR TESTING RAISING cx_static_check.
     METHODS content_encod_multiple_entries FOR TESTING RAISING cx_static_check.
@@ -558,6 +562,67 @@ CLASS ltcl_aff_abap_doc_parser IMPLEMENTATION.
     zcl_aff_tools_unit_test_helper=>assert_log_contains_text( log                = log
                                                               exp_text           = |There are several occurrences of annotation { zcl_aff_abap_doc_parser=>abap_doc_annotation-enum_value } . First valid is used|
                                                               exp_type           = zif_aff_log=>c_message_type-info
+                                                              exp_component_name = `Component Name` ).
+  ENDMETHOD.
+
+  METHOD enum_value_with_entity.
+    DATA(abap_doc_to_parse) = `<p class="shorttext">Title</p> Description $enumValue 'a&apos;),val(&apos;T&apos;)=xml(&apos;b'`.
+    DATA(act_abap_doc) = parser->parse(
+      EXPORTING
+        component_name = `Component Name`
+        to_parse       = abap_doc_to_parse
+      CHANGING
+        log            = log ).
+    exp_abap_doc = VALUE #( title = `Title` description = `Description` ).
+    cl_abap_unit_assert=>assert_equals( exp = exp_abap_doc act = act_abap_doc ).
+    zcl_aff_tools_unit_test_helper=>assert_log_contains_text( log                = log
+                                                              exp_text           = zif_aff_log=>co_msg134
+                                                              exp_type           = zif_aff_log=>c_message_type-warning
+                                                              exp_component_name = `Component Name` ).
+  ENDMETHOD.
+
+  METHOD enum_value_with_double_quote.
+    DATA(abap_doc_to_parse) = `<p class="shorttext">Title</p> Description $enumValue 'a"b'`.
+    DATA(act_abap_doc) = parser->parse(
+      EXPORTING
+        component_name = `Component Name`
+        to_parse       = abap_doc_to_parse
+      CHANGING
+        log            = log ).
+    exp_abap_doc = VALUE #( title = `Title` description = `Description` ).
+    cl_abap_unit_assert=>assert_equals( exp = exp_abap_doc act = act_abap_doc ).
+    zcl_aff_tools_unit_test_helper=>assert_log_contains_text( log                = log
+                                                              exp_text           = zif_aff_log=>co_msg134
+                                                              exp_type           = zif_aff_log=>c_message_type-warning
+                                                              exp_component_name = `Component Name` ).
+  ENDMETHOD.
+
+  METHOD enum_value_with_less_than.
+    DATA(abap_doc_to_parse) = `<p class="shorttext">Title</p> Description $enumValue '<='`.
+    DATA(act_abap_doc) = parser->parse(
+      EXPORTING
+        component_name = `Component Name`
+        to_parse       = abap_doc_to_parse
+      CHANGING
+        log            = log ).
+    exp_abap_doc = VALUE #( title = `Title` description = `Description` enum_value = `<=` ).
+    cl_abap_unit_assert=>assert_equals( exp = exp_abap_doc act = act_abap_doc ).
+    zcl_aff_tools_unit_test_helper=>assert_log_has_no_message( log = log message_severity_threshold = zif_aff_log=>c_message_type-info ).
+  ENDMETHOD.
+
+  METHOD default_with_entity.
+    DATA(abap_doc_to_parse) = `Description $default 'a&apos;b'`.
+    DATA(act_abap_doc) = parser->parse(
+      EXPORTING
+        component_name = `Component Name`
+        to_parse       = abap_doc_to_parse
+      CHANGING
+        log            = log ).
+    exp_abap_doc = VALUE #( description = `Description` ).
+    cl_abap_unit_assert=>assert_equals( exp = exp_abap_doc act = act_abap_doc ).
+    zcl_aff_tools_unit_test_helper=>assert_log_contains_text( log                = log
+                                                              exp_text           = zif_aff_log=>co_msg134
+                                                              exp_type           = zif_aff_log=>c_message_type-warning
                                                               exp_component_name = `Component Name` ).
   ENDMETHOD.
 

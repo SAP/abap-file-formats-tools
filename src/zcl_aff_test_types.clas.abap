@@ -1317,6 +1317,24 @@ CLASS zcl_aff_test_types DEFINITION
         comparator TYPE c LENGTH 2,
       END OF struc_enum_xml_special_default.
 
+    CONSTANTS:
+      BEGIN OF co_enum_unsafe_value,
+        "! <p class="shorttext">Safe</p>
+        safe   TYPE c LENGTH 4 VALUE 'S',
+        "! <p class="shorttext">Unsafe</p>
+        unsafe TYPE c LENGTH 4 VALUE 'a''b',
+      END OF co_enum_unsafe_value.
+
+    TYPES:
+      "! <p class="shorttext">Enum With Unsafe Constant Value</p>
+      "! Enum whose constant value contains an apostrophe
+      BEGIN OF struc_enum_unsafe_value,
+        "! <p class="shorttext">Mode</p>
+        "! $values {@link zcl_aff_test_types.data:co_enum_unsafe_value}
+        "! $required
+        mode TYPE c LENGTH 4,
+      END OF struc_enum_unsafe_value.
+
   PROTECTED SECTION.
   PRIVATE SECTION.
 ENDCLASS.

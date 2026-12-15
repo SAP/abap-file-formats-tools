@@ -1369,7 +1369,8 @@ CLASS ltcl_type_writer_xslt_ad DEFINITION FINAL FOR TESTING
       struc_with_own_enum_values     FOR TESTING RAISING cx_static_check,
       enable_extension               FOR TESTING RAISING cx_static_check,
       struc_enum_xml_special_req     FOR TESTING RAISING cx_static_check,
-      struc_enum_xml_special_default FOR TESTING RAISING cx_static_check.
+      struc_enum_xml_special_default FOR TESTING RAISING cx_static_check,
+      struc_enum_unsafe_value        FOR TESTING RAISING cx_static_check.
 ENDCLASS.
 
 CLASS ltcl_type_writer_xslt_ad IMPLEMENTATION.
@@ -2290,6 +2291,16 @@ CLASS ltcl_type_writer_xslt_ad IMPLEMENTATION.
            ( `  </object>` )
            ( `</tt:cond>` ) ).
     validate_output( act_output ).
+  ENDMETHOD.
+
+  METHOD struc_enum_unsafe_value.
+    DATA test_type TYPE zcl_aff_test_types=>struc_enum_unsafe_value.
+    TRY.
+        test_generator->generate_type( test_type ).
+        cl_abap_unit_assert=>fail( ).
+      CATCH zcx_aff_tools INTO DATA(exception).
+        cl_abap_unit_assert=>assert_char_cp( act = exception->get_text( ) exp = |*{ zif_aff_log=>co_msg135 }*| ).
+    ENDTRY.
   ENDMETHOD.
 
   METHOD type_of_enumtype_and_co_differ.

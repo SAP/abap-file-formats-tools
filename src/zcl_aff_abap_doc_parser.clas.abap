@@ -71,6 +71,7 @@ CLASS zcl_aff_abap_doc_parser DEFINITION
       tt_mixed_table_entry TYPE SORTED TABLE OF ty_mixed_table_entry WITH UNIQUE KEY offset.
 
     CONSTANTS co_shorttext_tag_open TYPE string VALUE `[\s]*<p\sclass="shorttext">` ##NO_TEXT.
+    CONSTANTS co_unsafe_characters TYPE string VALUE `&"`.
 
     DATA abap_doc_string TYPE string.
     DATA parser_log TYPE REF TO zif_aff_log.
@@ -337,7 +338,12 @@ CLASS zcl_aff_abap_doc_parser IMPLEMENTATION.
     LOOP AT mixed_result_table ASSIGNING FIELD-SYMBOL(<entry>).
       check_next_word( offset = <entry>-offset + <entry>-length text_to_check = string_to_parse ).
       IF <entry>-is_link = abap_false AND decoded_abap_doc-default IS INITIAL.
-        decoded_abap_doc-default = `"` && get_annotation_value( length = <entry>-length - 1 offset = <entry>-offset to_decode = string_to_parse length_of_annotation = 9 remove_whitespaces = abap_false ) && `"`.
+        DATA(default_value) = get_annotation_value( length = <entry>-length - 1 offset = <entry>-offset to_decode = string_to_parse length_of_annotation = 9 remove_whitespaces = abap_false ).
+        IF default_value CA co_unsafe_characters.
+          parser_log->add_warning( message_text = zif_aff_log=>co_msg134 component_name = component_name ).
+        ELSE.
+          decoded_abap_doc-default = `"` && default_value && `"`.
+        ENDIF.
       ELSEIF <entry>-is_link = abap_true AND decoded_abap_doc-default IS INITIAL.
         DATA(link) = get_annotation_value( length = <entry>-length - 1 offset = <entry>-offset to_decode = string_to_parse length_of_annotation = 9 remove_whitespaces = abap_true ).
         DATA(link_for_testing) = link.
@@ -552,7 +558,12 @@ CLASS zcl_aff_abap_doc_parser IMPLEMENTATION.
     write_log_for_multiple_entries( result_table = result_table annotaion = abap_doc_annotation-enum_value ).
     DATA(offset_found) = result_table[ 1 ]-offset.
     DATA(length_found) = result_table[ 1 ]-length.
-    decoded_abap_doc-enum_value = get_annotation_value( length = length_found - 1 offset = offset_found to_decode = string_to_parse length_of_annotation = 11 remove_whitespaces = abap_true ).
+    DATA(enum_value) = get_annotation_value( length = length_found - 1 offset = offset_found to_decode = string_to_parse length_of_annotation = 11 remove_whitespaces = abap_true ).
+    IF enum_value CA co_unsafe_characters.
+      parser_log->add_warning( message_text = zif_aff_log=>co_msg134 component_name = component_name ).
+    ELSE.
+      decoded_abap_doc-enum_value = enum_value.
+    ENDIF.
     LOOP AT result_table ASSIGNING FIELD-SYMBOL(<entry>).
       check_next_word( offset = <entry>-offset + <entry>-length text_to_check = string_to_parse ).
     ENDLOOP.

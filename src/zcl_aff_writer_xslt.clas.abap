@@ -653,6 +653,9 @@ CLASS zcl_aff_writer_xslt IMPLEMENTATION.
           RAISE EXCEPTION NEW zcx_aff_tools( message = msg ).
         ENDIF.
         ASSIGN COMPONENT <component>-name OF STRUCTURE <attr> TO <fs_data>.
+        IF CONV string( <fs_data> ) CA `&"'`.
+          RAISE EXCEPTION NEW zcx_aff_tools( message = |{ zif_aff_log=>co_msg135 }: { fullname_of_component }| ).
+        ENDIF.
         INSERT VALUE #( abap_value = <fs_data>  json_value = format_name( CONV #( <component>-name ) ) overwritten_json_value = abap_doc_of_component-enum_value ) INTO TABLE result.
       ENDLOOP.
       IF abap_doc-required = abap_false AND abap_doc-default IS INITIAL.
